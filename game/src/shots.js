@@ -40,13 +40,14 @@ function stageSail(game) {
   ship.heel = 0.06;
   game.wind.state.angle = -0.04;
   game.wind.state.speed = 122;
-  game.camera.x = ship.x - 640;
+  game.camera.x = ship.x + 140;
   game.camera.y = ship.y - 250;
 
+  for (const other of game.enemies.state.ships) other.alive = false;
   const enemy = game.enemies.state.ships[0];
   enemy.alive = true;
-  enemy.x = ship.x + 364;
-  enemy.y = ship.y - 62;
+  enemy.x = ship.x + 560;
+  enemy.y = ship.y - 270;
   enemy.heading = -0.2;
   enemy.hull = 64;
   const port = game.world.state.ports[1];
@@ -93,14 +94,15 @@ function stageBattle(game) {
   const ship = game.ship.state;
   ship.speed = 96;
   ship.sail = SAIL.half;
+  for (const other of game.enemies.state.ships) other.alive = false;
   const enemy = game.enemies.state.ships[1];
   enemy.alive = true;
-  enemy.x = ship.x + 432;
-  enemy.y = ship.y - 44;
+  enemy.x = ship.x + 340;
+  enemy.y = ship.y - 20;
   enemy.heading = -0.35;
   enemy.hull = 38;
   enemy.flash = 0.16;
-  game.camera.x = ship.x - 640;
+  game.camera.x = ship.x + 140;
   game.camera.y = ship.y - 250;
   game.cannons.state.aim.x = enemy.x;
   game.cannons.state.aim.y = enemy.y;
@@ -110,6 +112,8 @@ function stageBattle(game) {
     { kind: 'smoke', x: ship.x + 26, y: ship.y, life: 0.56, max: 0.85 },
     { kind: 'smoke', x: ship.x + 56, y: ship.y - 8, life: 0.28, max: 0.85 },
     { kind: 'splash', x: enemy.x + 24, y: enemy.y + 26, life: 0.44, max: 0.62 },
+    { kind: 'smoke', x: enemy.x - 18, y: enemy.y + 12, life: 0.72, max: 0.85 },
+    { kind: 'smoke', x: enemy.x + 34, y: enemy.y - 6, life: 0.48, max: 0.85 },
   );
   game.cannons.state.balls.push({ x: ship.x + 250, y: ship.y - 18, z: 28, vx: 250, vy: -8, vz: 24, life: 0.6, damage: 24, hostile: false, side: 'left' });
   game.state.notices.unshift('Raiders hull breached');

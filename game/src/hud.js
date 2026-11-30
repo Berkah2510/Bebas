@@ -33,13 +33,13 @@ export function drawHud(context, ship, wind, cannons) {
   context.fillText(`Crew ${ship.crew}`, 38, 104);
   context.fillText(`Morale ${Math.round(ship.morale)}%`, 38, 132);
   context.fillText(`Hold ${held(ship)}/${HULL.capacity}`, 190, 104);
-  let cx = 190;
-  for (const kind of CARGO) {
+  CARGO.forEach((kind, index) => {
+    const col = index % 2;
+    const row = Math.floor(index / 2);
     context.fillStyle = PALETTE.muted;
     context.font = '16px Trebuchet MS, sans-serif';
-    context.fillText(`${LABELS[kind]} ${ship.cargo[kind]}`, cx, 134);
-    cx += 55;
-  }
+    context.fillText(`${LABELS[kind]} ${ship.cargo[kind]}`, 190 + col * 98, 126 + row * 18);
+  });
   context.fillStyle = PALETTE.muted;
   context.font = '16px Trebuchet MS, sans-serif';
   context.fillText('HULL', 38, 170);
