@@ -12,7 +12,7 @@
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,10 +22,30 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+// Refuse before copying anything if the entry is missing a file it cannot be handed in without: the page a browser
+// opens and the vendored library buildDossier comes from. A local run prints every missing path, not just the first.
+const required = ['game/index.html', 'vendor/makefun-game.ts'];
+const missing = required.filter((path) => !existsSync(join(here, path)));
+if (missing.length > 0) {
+  throw new Error(`main.ts: missing required ${missing.length === 1 ? 'path' : 'paths'}: ${missing.join(', ')}`);
+}
+
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+
+// How many files each copy put in /output, for the one-line report below; a plain recursive file count of the tree.
+const countFiles = (dir: string): number => {
+  let total = 0;
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (e.isDirectory()) total += countFiles(join(dir, e.name));
+    else if (e.isFile()) total++;
+  }
+  return total;
+};
+const gameFiles = countFiles(join(out, 'game'));
+const shotFiles = countFiles(join(out, 'screenshots'));
 
 // The scorer's own caps (reference/gate.json): only text_max_bytes shapes the bytes; the others refuse an entry the
 // scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files in game/ or 48 MiB of game
@@ -42,6 +62,10 @@ try {
   writeFileSync(
     join(out, 'dossier.json'),
     buildDossier(out, caps),
+  );
+  const dossierBytes = statSync(join(out, 'dossier.json')).size;
+  console.log(
+    `dossier.json ${dossierBytes.toLocaleString('en-US')} bytes; ${gameFiles.toLocaleString('en-US')} game files, ${shotFiles.toLocaleString('en-US')} screenshots copied to ${out}`,
   );
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
